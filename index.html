@@ -1,0 +1,300 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chess</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <img
+            class="brand-logo"
+            src="logo.png"
+            alt="Chess logo"
+            width="500"
+            height="500"
+            loading="eager"
+          />
+          <div class="brand-text">
+            <h1>Play Chess</h1>
+            <p class="subtitle">
+              Click squares or drag pieces. Toggle themes for a new look.
+            </p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="toggleTheme" class="btn ghost" type="button">
+            Theme: Walnut
+          </button>
+          <button
+            id="toggleSound"
+            class="btn ghost"
+            type="button"
+            aria-pressed="true"
+          >
+            Sound: On
+          </button>
+        </div>
+      </header>
+      <section class="game-wrap">
+        <div id="board" class="board" aria-label="Chessboard"></div>
+        <aside class="panel">
+          <p><strong>Turn:</strong> <span id="turn">White</span></p>
+          <p id="status" class="status">Select a piece to move.</p>
+          <div class="actions">
+            <button id="newGame" class="btn">New Game</button>
+            <button id="flipBoard" class="btn">Flip Board</button>
+            <button id="vsComputer" class="btn">Vs Stockfish: On</button>
+            <button
+              id="toggleColor"
+              class="btn"
+              type="button"
+              aria-label="Choose which color you play as (only before the first move)"
+            >
+              Play as: White
+            </button>
+            <button id="resignGame" class="btn danger" type="button">
+              Resign
+            </button>
+            <button id="offerDraw" class="btn ghost" type="button" hidden>
+              Offer Draw
+            </button>
+          </div>
+          <div class="engine-controls">
+            <label for="computerRating"
+              >Stockfish Rating: <span id="ratingValue">2800</span></label
+            >
+            <input
+              id="computerRating"
+              type="range"
+              min="1200"
+              max="2800"
+              step="50"
+              value="2800"
+            />
+          </div>
+          <div class="engine-controls sound-controls">
+            <label for="soundVolume"
+              >Sound Volume: <span id="volumeValue">60%</span></label
+            >
+            <input
+              id="soundVolume"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value="60"
+            />
+          </div>
+
+          <!-- Move history (SAN, undo/redo, PGN) -->
+          <section class="history" aria-label="Move history">
+            <div class="history-header">
+              <h2 class="history-title">Moves</h2>
+              <div class="history-actions">
+                <button
+                  id="undoMove"
+                  class="btn ghost small"
+                  type="button"
+                  disabled
+                >
+                  Undo
+                </button>
+                <button
+                  id="redoMove"
+                  class="btn ghost small"
+                  type="button"
+                  disabled
+                >
+                  Redo
+                </button>
+                <button id="downloadPgn" class="btn ghost small" type="button">
+                  PGN
+                </button>
+              </div>
+            </div>
+            <div
+              id="moveHistory"
+              class="move-history"
+              role="log"
+              aria-live="polite"
+            ></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Start-game modal (shown on page load) -->
+    <div id="startModal" class="start-modal-overlay" role="presentation" hidden>
+      <div
+        class="start-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="startModalTitle"
+      >
+        <header class="start-modal-header">
+          <h2 id="startModalTitle" class="start-modal-title">
+            Welcome to Chesify ♟️
+          </h2>
+          <p class="start-modal-subtitle">
+            Choose a mode to begin. You can start a new game anytime.
+          </p>
+        </header>
+
+        <form id="startGameForm" class="start-modal-body" novalidate>
+          <fieldset class="start-modal-fieldset">
+            <legend class="sr-only">Game mode</legend>
+
+            <label class="start-mode-option" for="modeComputer">
+              <input
+                id="modeComputer"
+                name="startMode"
+                type="radio"
+                value="computer"
+              />
+              <span class="start-mode-text">
+                <span class="start-mode-label">Play vs Computer</span>
+                <span class="start-mode-desc">Play against Stockfish.</span>
+              </span>
+            </label>
+
+            <label class="start-mode-option" for="modeHuman">
+              <input
+                id="modeHuman"
+                name="startMode"
+                type="radio"
+                value="human"
+              />
+              <span class="start-mode-text">
+                <span class="start-mode-label">Play vs Human (Local)</span>
+                <span class="start-mode-desc">Two players on one device.</span>
+              </span>
+            </label>
+          </fieldset>
+
+          <section id="startRatingSection" class="start-rating" hidden>
+            <div class="start-rating-head">
+              <label class="start-rating-label" for="startRating">
+                Computer Rating
+              </label>
+              <span class="start-rating-value" aria-live="polite">
+                <span id="startRatingValue">2800</span>
+              </span>
+            </div>
+            <input
+              id="startRating"
+              class="start-rating-slider"
+              type="range"
+              min="1200"
+              max="2800"
+              step="100"
+              value="2800"
+            />
+            <p class="start-rating-hint">1200 (easier) → 2800 (strongest)</p>
+          </section>
+
+          <section class="start-color">
+            <p class="start-color-label">Play as</p>
+            <div
+              class="start-color-options"
+              role="radiogroup"
+              aria-label="Choose your color"
+            >
+              <label class="start-color-pill" for="startColorWhite">
+                <input
+                  id="startColorWhite"
+                  name="startColor"
+                  type="radio"
+                  value="w"
+                  checked
+                />
+                <span>White</span>
+              </label>
+              <label class="start-color-pill" for="startColorBlack">
+                <input
+                  id="startColorBlack"
+                  name="startColor"
+                  type="radio"
+                  value="b"
+                />
+                <span>Black</span>
+              </label>
+            </div>
+            <p class="start-color-hint">
+              For local games, this sets the board orientation.
+            </p>
+          </section>
+
+          <p
+            id="startModalError"
+            class="start-modal-error"
+            aria-live="polite"
+            hidden
+          >
+            Please choose a game mode to continue.
+          </p>
+
+          <button id="startGameBtn" class="btn start-modal-cta" type="submit">
+            Start Game
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Result modal (shown when resigning / agreeing to draw) -->
+    <div id="resultModal" class="game-modal-overlay" role="presentation" hidden>
+      <div
+        class="game-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resultModalTitle"
+      >
+        <header class="game-modal-header">
+          <h2 id="resultModalTitle" class="game-modal-title">Game Over</h2>
+          <p id="resultModalMessage" class="game-modal-message"></p>
+        </header>
+        <div class="game-modal-actions">
+          <button id="resultNewGame" class="btn" type="button">New Game</button>
+          <button id="resultClose" class="btn ghost" type="button">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Draw offer confirmation (local mode only) -->
+    <div id="drawModal" class="game-modal-overlay" role="presentation" hidden>
+      <div
+        class="game-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawModalTitle"
+      >
+        <header class="game-modal-header">
+          <h2 id="drawModalTitle" class="game-modal-title">Draw Offer</h2>
+          <p id="drawModalMessage" class="game-modal-message"></p>
+        </header>
+        <div class="game-modal-actions">
+          <button id="drawAccept" class="btn" type="button">Accept</button>
+          <button id="drawDecline" class="btn ghost" type="button">
+            Decline
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-screen, non-interactive canvas used for subtle win confetti. -->
+    <canvas
+      id="confettiCanvas"
+      class="confetti-canvas"
+      aria-hidden="true"
+    ></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.0.0/chess.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
